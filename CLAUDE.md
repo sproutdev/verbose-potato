@@ -121,6 +121,11 @@ this data (seeded by ids) — the save never stores tile positions.
 ## World architecture — prefab chunks
 
 - Chunk = 12×12 tile template (2D array of tile names + tagged slots).
+- **Base pattern (confirmed after Phase 2):** a crossroads — one path column and one path
+  row crossing near the center — that exits all four edges. This is what makes cross-chunk
+  paths line up in Phase 3 regardless of which direction the town grows, and it carves the
+  12×12 into four quadrants that each read as their own small garden room instead of one
+  scattered field. Every template below is this crossroads with a different quadrant theme.
 - **3–4 templates:** `garden`, `street`, `pond`, `hill`. Each has `lot` slots (companies),
   `bed` slots (plants), `decor` slots, and `sanctuary` slots (tea house/onsen/viewpoint).
 - Variation per stamp: rotation/mirror (seeded), seeded decor fill (tree/rock/flowers/empty),
@@ -228,3 +233,11 @@ this data (seeded by ids) — the save never stores tile positions.
   data and list view, just without a lot yet (nothing is ever lost, per the
   Constitution). Life-event quick-add is intentionally deferred to Phase 5, where its
   world rendering (tea house/onsen/viewpoint) ships alongside it instead of half-wired.
+- **Post-Phase 2 patch** (2026-07-03): redesigned the garden chunk around a crossroads
+  (path column + path row meeting near center, exiting all four edges) after reviewing
+  layout sketches together — confirmed as the base pattern for every future chunk
+  template, not a one-off. Replaced the old organic Z-bend path and scattered decor with
+  four quadrant "rooms" (NW/NE/SW/SE), each holding 1-2 lot/bed slots plus its own
+  trees/accents; well+bench sanctuary moved to the NE quadrant. Same tile names, same
+  slot count (6 lot + 4 bed) — only the arrangement changed, so `companies.ts` needed no
+  changes. Documented the decision in the World architecture section above.

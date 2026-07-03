@@ -109,50 +109,56 @@ function parseDecor(rows: string[]): DecorPlacement[] {
   return placements;
 }
 
-// Hand-designed for Phase 1. A path enters at the west edge (row 5),
-// bends south at col 5, and exits east (row 8) — ready to continue into
-// a neighboring chunk once cross-chunk stamping arrives in Phase 3.
+// Base pattern for every chunk template (confirmed after Phase 2): a
+// crossroads at col 5 / row 6 that exits all four edges, so any neighboring
+// chunk stamped in Phase 3 lines up regardless of which direction the town
+// grows. The four quadrants it carves out (NW/NE/SW/SE) each read as their
+// own small garden room instead of one scattered field.
 const GARDEN_GROUND = [
-  "............",
-  ".,..........",
-  "............",
-  "......*.....",
-  "............",
-  "======......",
   ".....=......",
-  ".....=..,...",
-  ".....=======",
-  "............",
-  "..*.......,.",
-  "............",
+  ".....=...*..",
+  ".....=......",
+  ".....=......",
+  "..,..=......",
+  ".....=......",
+  "============",
+  ".....=......",
+  ".....=......",
+  ".,...=....*.",
+  ".....=......",
+  ".....=......",
 ];
 
 const GARDEN_DECOR = [
-  "T  A  p  G  ",
-  " B        B ",
+  " T A   p G  ",
   "            ",
-  "      m     ",
-  "T          T",
-  "        p  T",
-  "  W      T  ",
-  "  b      s  ",
-  " v m        ",
-  "    A  P    ",
-  "         B  ",
-  " p   T   A  ",
+  "T  m       p",
+  "        W   ",
+  "        b   ",
+  "            ",
+  "            ",
+  "            ",
+  "            ",
+  "B      s v A",
+  "            ",
+  " p  T  A T  ",
 ];
 
-// Open cells not used by the path or hand-placed decor — reserved for
-// companies to fill in as they're logged (see companies.ts).
+// Open cells not used by the crossroads or hand-placed decor, two per
+// quadrant-ish — reserved for companies to fill in as they're logged
+// (see companies.ts).
 const LOT_SLOTS: SlotCoord[] = [
-  { col: 3, row: 2 }, { col: 8, row: 2 },
-  { col: 1, row: 9 }, { col: 10, row: 9 },
-  { col: 3, row: 11 }, { col: 8, row: 11 },
+  { col: 2, row: 1 }, { col: 3, row: 4 },   // NW
+  { col: 10, row: 1 }, { col: 9, row: 2 },  // NE
+  { col: 2, row: 8 },                       // SW
+  { col: 9, row: 8 },                       // SE
 ];
 
 const BED_SLOTS: SlotCoord[] = [
-  { col: 5, row: 1 }, { col: 5, row: 2 },
-  { col: 4, row: 10 }, { col: 11, row: 10 },
+  { col: 1, row: 3 },   // NW
+  { col: 10, row: 3 },  // NE
+  { col: 3, row: 9 },   // SW
+  { col: 8, row: 10 },  // SE
 ];
 
 export function createGardenChunk(id: string): Chunk {
@@ -167,7 +173,7 @@ export function createGardenChunk(id: string): Chunk {
       lot: LOT_SLOTS,
       bed: BED_SLOTS,
       decor: [],
-      sanctuary: [{ col: 2, row: 6 }],
+      sanctuary: [{ col: 8, row: 3 }],
     },
   };
 }
