@@ -1,5 +1,5 @@
 import { SHEET_SRC, TILE_SIZE, T, type TileName } from "./tiles";
-import { CHUNK_SIZE, DECOR_SPRITES, type Chunk } from "./chunk";
+import { CHUNK_SIZE, spriteFor, type Chunk } from "./chunk";
 
 export function loadSheet(): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -60,7 +60,7 @@ export function drawDecor(
   scale: number
 ): Drawable[] {
   return chunk.decor.map((d) => {
-    const sprite = DECOR_SPRITES[d.kind];
+    const sprite = spriteFor(d);
     const x = originX + d.col * TILE_SIZE * scale;
     const baseY = originY + d.row * TILE_SIZE * scale;
     return {

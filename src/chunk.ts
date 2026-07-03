@@ -36,10 +36,17 @@ export const DECOR_SPRITES: Record<DecorKind, DecorSprite> = {
   signpost: { base: "SIGNPOST", blocking: true },
 };
 
+// `kind` is a static hand-authored decoration; `sprite` is a raw sprite for
+// dynamic placements (e.g. a company's building) that don't have a fixed name.
 export interface DecorPlacement {
   col: number;
   row: number;
-  kind: DecorKind;
+  kind?: DecorKind;
+  sprite?: DecorSprite;
+}
+
+export function spriteFor(placement: DecorPlacement): DecorSprite {
+  return placement.kind ? DECOR_SPRITES[placement.kind] : placement.sprite!;
 }
 
 export interface SlotCoord {
@@ -51,6 +58,10 @@ export interface Chunk {
   id: string;
   template: "garden" | "street" | "pond" | "hill";
   ground: TileName[][];
+  // The hand-authored decoration, never touched after creation.
+  baseDecor: DecorPlacement[];
+  // baseDecor + whatever companies currently occupy the lot/bed slots.
+  // Rebuilt whenever company data changes (see companies.ts).
   decor: DecorPlacement[];
   slots: {
     lot: SlotCoord[];
@@ -131,15 +142,30 @@ const GARDEN_DECOR = [
   " p   T   A  ",
 ];
 
+// Open cells not used by the path or hand-placed decor — reserved for
+// companies to fill in as they're logged (see companies.ts).
+const LOT_SLOTS: SlotCoord[] = [
+  { col: 3, row: 2 }, { col: 8, row: 2 },
+  { col: 1, row: 9 }, { col: 10, row: 9 },
+  { col: 3, row: 11 }, { col: 8, row: 11 },
+];
+
+const BED_SLOTS: SlotCoord[] = [
+  { col: 5, row: 1 }, { col: 5, row: 2 },
+  { col: 4, row: 10 }, { col: 11, row: 10 },
+];
+
 export function createGardenChunk(id: string): Chunk {
+  const baseDecor = parseDecor(GARDEN_DECOR);
   return {
     id,
     template: "garden",
     ground: parseGround(GARDEN_GROUND),
-    decor: parseDecor(GARDEN_DECOR),
+    baseDecor,
+    decor: baseDecor,
     slots: {
-      lot: [],
-      bed: [],
+      lot: LOT_SLOTS,
+      bed: BED_SLOTS,
       decor: [],
       sanctuary: [{ col: 2, row: 6 }],
     },
@@ -149,7 +175,7 @@ export function createGardenChunk(id: string): Chunk {
 export function isWalkable(chunk: Chunk, col: number, row: number): boolean {
   if (col < 0 || row < 0 || col >= CHUNK_SIZE || row >= CHUNK_SIZE) return false;
   const blocker = chunk.decor.find(
-    (d) => d.col === col && d.row === row && DECOR_SPRITES[d.kind].blocking
+    (d) => d.col === col && d.row === row && spriteFor(d).blocking
   );
   return !blocker;
 }

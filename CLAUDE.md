@@ -202,3 +202,29 @@ this data (seeded by ids) — the save never stores tile positions.
   on a 430px mobile viewport: garden renders, wanderer walks on its own and responds to
   taps. Known rough edges for next pass: tree canopy shapes read a little busy at small
   scale, and the path could be more visually distinct from the gravel-patch tile.
+- **Post-Phase 1 patch** (2026-07-03): added an on-screen D-pad (four arrow buttons
+  below the canvas) for one-tile-step movement, alongside tap-to-move rather than
+  replacing it. Fixed a real bug this surfaced: `body { overflow: hidden; height: 100% }`
+  clipped the D-pad off-screen on phones where the visible viewport is shorter than
+  `window.innerHeight` reports — switched to `min-height: 100dvh` with natural page
+  scroll as a fallback, and canvas sizing now measures the D-pad's real height instead
+  of a guessed constant.
+- **Phase 2** (2026-07-03): quick-add (name + Corporate/Startup, one tap to commit) and
+  a World/List tab switcher. `src/companies.ts` maps company data to world sprites —
+  corporate lots grow foundation → half-built → completed tower across
+  applied/interview/offer; startup beds grow seedling → budding → full bloom; `closed`
+  (rejection) always swaps to parkland (a tree/bush/mushroom picked deterministically
+  by id) regardless of prior stage; `ghosted` freezes at the interview/budding stage.
+  Placement is deterministic (sorted by `dates.applied`, not stored positions) and
+  reuses existing `tiles.ts` names — no new sprites needed. `chunk.ts` gained real
+  `lot`/`bed` slot coordinates (6 + 4, chosen from open cells in the Phase 1 garden) and
+  `DecorPlacement` now accepts either a static named `kind` or a raw dynamic `sprite`,
+  so company buildings participate in pathfinding/occlusion the same way hand-placed
+  decor does. `src/listview.ts` is a plain sortable table (click a header to sort) with
+  inline-editable status/via/role/link/notes — edits save and re-render the world
+  immediately. Caught and fixed a CSS specificity bug where `#world-view.hidden` lost to
+  `#world-view`'s own ID rule. Only 10 lot/bed slots exist in this one chunk — Phase 3's
+  chunk stamping is what gives room to grow; companies beyond capacity stay fully in the
+  data and list view, just without a lot yet (nothing is ever lost, per the
+  Constitution). Life-event quick-add is intentionally deferred to Phase 5, where its
+  world rendering (tea house/onsen/viewpoint) ships alongside it instead of half-wired.

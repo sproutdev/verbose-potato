@@ -1,8 +1,12 @@
 import { load, save } from "./save";
+import type { Company } from "./save";
 import { TILE_SIZE } from "./tiles";
 import { CHUNK_SIZE, isWalkable, createGardenChunk } from "./chunk";
 import { loadSheet, drawGround, drawDecor, drawTile, type Drawable } from "./render";
 import { Wanderer } from "./wanderer";
+import { refreshChunkDecor } from "./companies";
+import { wireQuickAdd } from "./quickadd";
+import { renderListView, wireListViewSorting } from "./listview";
 
 const current = load();
 current.data.meta.lastOpened = new Date().toISOString();
@@ -15,6 +19,49 @@ ctx.imageSmoothingEnabled = false;
 const chunk = createGardenChunk("garden-0");
 const wanderer = new Wanderer(6, 9);
 
+function persistAndRefreshWorld(): void {
+  save(current);
+  refreshChunkDecor(chunk, current.data.companies);
+}
+
+function refreshListView(): void {
+  renderListView(current.data.companies, () => {
+    persistAndRefreshWorld();
+  });
+}
+
+wireQuickAdd((company: Company) => {
+  current.data.companies.push(company);
+  persistAndRefreshWorld();
+  refreshListView();
+});
+
+wireListViewSorting(refreshListView);
+
+persistAndRefreshWorld();
+refreshListView();
+
+const chrome = document.getElementById("chrome") as HTMLDivElement;
+const tabWorld = document.getElementById("tab-world") as HTMLButtonElement;
+const tabList = document.getElementById("tab-list") as HTMLButtonElement;
+const worldView = document.getElementById("world-view") as HTMLDivElement;
+const listView = document.getElementById("list-view") as HTMLDivElement;
+
+tabWorld.addEventListener("click", () => {
+  tabWorld.classList.add("active");
+  tabList.classList.remove("active");
+  worldView.classList.remove("hidden");
+  listView.classList.add("hidden");
+  resize();
+});
+
+tabList.addEventListener("click", () => {
+  tabList.classList.add("active");
+  tabWorld.classList.remove("active");
+  listView.classList.remove("hidden");
+  worldView.classList.add("hidden");
+});
+
 const TOP_MARGIN_TILES = 2; // room for trees whose tops extend above row 0
 const dpad = document.getElementById("dpad") as HTMLDivElement;
 
@@ -25,9 +72,10 @@ let originY = 0;
 function resize(): void {
   const dpr = window.devicePixelRatio || 1;
   const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-  const dpadSpace = dpad.getBoundingClientRect().height + 44; // + #app gap/padding
+  const chromeSpace = chrome.getBoundingClientRect().height + 16;
+  const dpadSpace = dpad.getBoundingClientRect().height + 16;
   const maxCssWidth = window.innerWidth * 0.95;
-  const maxCssHeight = viewportHeight - dpadSpace;
+  const maxCssHeight = viewportHeight - chromeSpace - dpadSpace - 32;
   const gridWidthTiles = CHUNK_SIZE;
   const gridHeightTiles = CHUNK_SIZE + TOP_MARGIN_TILES;
 

@@ -9,16 +9,68 @@
         margin: 0;
         padding: 0;
         background: #2b2e3a;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       }
       #app {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
         min-height: 100dvh;
         gap: 12px;
-        padding: 16px 0;
+        padding: 16px 12px;
         box-sizing: border-box;
+      }
+      #chrome {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        max-width: 520px;
+      }
+      #quickadd {
+        display: flex;
+        gap: 6px;
+      }
+      #quickadd-name {
+        flex: 1;
+        min-width: 0;
+        font: inherit;
+        font-size: 16px;
+        padding: 10px;
+        border: 2px solid #7a9e7e;
+        border-radius: 8px;
+        background: #f2efe6;
+        color: #2b2e3a;
+      }
+      #quickadd button, #tabs button {
+        font: inherit;
+        font-size: 14px;
+        padding: 10px 12px;
+        border: 2px solid #e8a84c;
+        border-radius: 8px;
+        background: #e8a84c;
+        color: #2b2e3a;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #tabs {
+        display: flex;
+        gap: 6px;
+      }
+      #tabs button {
+        flex: 1;
+        background: transparent;
+        color: #f2efe6;
+        border-color: #7a9e7e;
+      }
+      #tabs button.active {
+        background: #7a9e7e;
+        color: #2b2e3a;
+      }
+      #world-view {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
       }
       canvas {
         display: block;
@@ -49,16 +101,87 @@
       #dpad-left { grid-column: 1; grid-row: 2; }
       #dpad-down { grid-column: 2; grid-row: 2; }
       #dpad-right { grid-column: 3; grid-row: 2; }
+
+      #list-view {
+        width: 100%;
+        max-width: 520px;
+        overflow-x: auto;
+        background: #f2efe6;
+        border-radius: 10px;
+        padding: 8px;
+        box-sizing: border-box;
+      }
+      #listview-table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        color: #2b2e3a;
+      }
+      #listview-table th, #listview-table td {
+        padding: 6px 8px;
+        text-align: left;
+        border-bottom: 1px solid #c9d4d2;
+        white-space: nowrap;
+      }
+      #listview-table th {
+        cursor: pointer;
+        user-select: none;
+        color: #2b2e3a;
+      }
+      #listview-table input, #listview-table select {
+        font: inherit;
+        font-size: 13px;
+        border: 1px solid #c9d4d2;
+        border-radius: 4px;
+        padding: 3px 5px;
+        width: 100%;
+        box-sizing: border-box;
+        background: white;
+        color: #2b2e3a;
+      }
+
+      #world-view.hidden, #list-view.hidden { display: none; }
     </style>
   </head>
   <body>
     <div id="app">
-      <canvas id="world"></canvas>
-      <div id="dpad" aria-label="Move the wanderer">
-        <button id="dpad-up" aria-label="Move up">&#9650;</button>
-        <button id="dpad-left" aria-label="Move left">&#9664;</button>
-        <button id="dpad-down" aria-label="Move down">&#9660;</button>
-        <button id="dpad-right" aria-label="Move right">&#9654;</button>
+      <div id="chrome">
+        <div id="quickadd">
+          <input id="quickadd-name" type="text" placeholder="Company name" autocomplete="off" />
+          <button id="quickadd-corporate">Corporate</button>
+          <button id="quickadd-startup">Startup</button>
+        </div>
+        <div id="tabs">
+          <button id="tab-world" class="active">World</button>
+          <button id="tab-list">List</button>
+        </div>
+      </div>
+
+      <div id="world-view">
+        <canvas id="world"></canvas>
+        <div id="dpad" aria-label="Move the wanderer">
+          <button id="dpad-up" aria-label="Move up">&#9650;</button>
+          <button id="dpad-left" aria-label="Move left">&#9664;</button>
+          <button id="dpad-down" aria-label="Move down">&#9660;</button>
+          <button id="dpad-right" aria-label="Move right">&#9654;</button>
+        </div>
+      </div>
+
+      <div id="list-view" class="hidden">
+        <table id="listview-table">
+          <thead id="listview-head">
+            <tr>
+              <th data-sort="name">Company</th>
+              <th data-sort="role">Role</th>
+              <th data-sort="status">Status</th>
+              <th data-sort="via">Via</th>
+              <th data-sort="date">Date</th>
+              <th>Link</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="listview-body"></tbody>
+        </table>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
