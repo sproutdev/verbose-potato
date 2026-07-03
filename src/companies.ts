@@ -1,5 +1,6 @@
 import type { Company } from "./save";
-import { DECOR_SPRITES, type Chunk, type DecorPlacement, type DecorSprite } from "./chunk";
+import { DECOR_SPRITES, type DecorPlacement, type DecorSprite } from "./chunk";
+import type { ChunkCoord, World } from "./world";
 
 // Corporate: a small building that rises as the application progresses.
 const FOUNDATION: DecorSprite = { base: "WALL_STONE_PLAIN", blocking: true };
@@ -58,30 +59,38 @@ function sortedByAppliedDate(companies: Company[]): Company[] {
   );
 }
 
-// Slots are finite in a single hand-designed chunk — once Phase 3 adds
-// chunk stamping, more slots arrive with it. Until then, companies beyond
-// capacity stay fully present in the data and list view; they just don't
-// have a lot yet. Nothing is ever lost.
-export function placeCompanies(chunk: Chunk, companies: Company[]): DecorPlacement[] {
+// Fills lot/bed slots across every currently-unlocked chunk, in unlock order —
+// the home chunk's slots fill first, then overflow spills into the next
+// unlocked chunk, and so on. Slots are still finite in total; companies
+// beyond current capacity stay fully present in the data and list view, just
+// without a lot yet, until fog unlock reveals more room. Nothing is lost.
+export function refreshWorldDecor(world: World, unlocked: ChunkCoord[], companies: Company[]): void {
   const sorted = sortedByAppliedDate(companies);
   const corporate = sorted.filter((c) => c.size === "corporate");
   const startup = sorted.filter((c) => c.size === "startup");
 
-  const lots: DecorPlacement[] = chunk.slots.lot.slice(0, corporate.length).map((slot, i) => ({
-    col: slot.col,
-    row: slot.row,
-    sprite: spriteForCompany(corporate[i]),
-  }));
+  let corpIndex = 0;
+  let startupIndex = 0;
 
-  const beds: DecorPlacement[] = chunk.slots.bed.slice(0, startup.length).map((slot, i) => ({
-    col: slot.col,
-    row: slot.row,
-    sprite: spriteForCompany(startup[i]),
-  }));
+  for (const coord of unlocked) {
+    const chunk = world.getChunk(coord);
 
-  return [...lots, ...beds];
-}
+    const lots: DecorPlacement[] = [];
+    for (const slot of chunk.slots.lot) {
+      const company = corporate[corpIndex];
+      if (!company) break;
+      lots.push({ col: slot.col, row: slot.row, sprite: spriteForCompany(company) });
+      corpIndex++;
+    }
 
-export function refreshChunkDecor(chunk: Chunk, companies: Company[]): void {
-  chunk.decor = [...chunk.baseDecor, ...placeCompanies(chunk, companies)];
+    const beds: DecorPlacement[] = [];
+    for (const slot of chunk.slots.bed) {
+      const company = startup[startupIndex];
+      if (!company) break;
+      beds.push({ col: slot.col, row: slot.row, sprite: spriteForCompany(company) });
+      startupIndex++;
+    }
+
+    chunk.decor = [...chunk.baseDecor, ...lots, ...beds];
+  }
 }

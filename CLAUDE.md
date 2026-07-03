@@ -241,3 +241,38 @@ this data (seeded by ids) — the save never stores tile positions.
   trees/accents; well+bench sanctuary moved to the NE quadrant. Same tile names, same
   slot count (6 lot + 4 bed) — only the arrangement changed, so `companies.ts` needed no
   changes. Documented the decision in the World architecture section above.
+- **Phase 3** (2026-07-03): chunk stamping, fog unlock, cross-chunk walking, first
+  landmark. `src/world.ts` holds a `World` class keyed by `{cx,cy}` chunk coordinates;
+  chunks unlock in a deterministic outward spiral (`spiralCoords`) at a rate of
+  `settings.chunkUnlockRate` applications per chunk (default 3), 1 + floor(total/rate).
+  The crossroads position (col 5 / row 6) is now a hard invariant — every stamped chunk
+  puts it in exactly the same spot — which is what makes cross-chunk paths line up
+  trivially, no rotation/mirror math needed. `chunk.ts`'s new `generateGardenChunk(id,
+  seed)` uses a seeded PRNG (`src/rng.ts`, mulberry32 keyed by a hash of the chunk
+  coordinate) to vary grass freckling, border tree species, and sparse mushroom/vine
+  accents per stamp — same lot/bed slot positions as home every time, so
+  `companies.ts`'s new `refreshWorldDecor` can fill slots across *all* unlocked chunks
+  in unlock order (home fills first, then overflow spills into the next chunk),
+  fulfilling the promise from the Phase 2 log. The wanderer's own pathing never crosses
+  chunk boundaries (per the Constitution, he stays simple) — instead, the single path
+  tile at each of the 4 edges doubles as a gate: tapping it switches which chunk is
+  displayed if the neighbor is unlocked, or is just a normal walkable tile if not.
+  Locked neighbors render as a fence gate under a translucent mist tint at that edge
+  tile; the gate upgrades to a stone arch (torii-ish) once total applications hit 25,
+  the one milestone landmark shipped this phase. A quiet status line ("N gardens
+  explored · N more applications to unlock the next") sits under the tabs.
+  **Scope cuts, noted deliberately rather than silently:** no `street`/`pond`/`hill`
+  templates yet (only `garden`, stamped repeatedly with seeded variety) — pond
+  especially needs water tiles this pack doesn't have; koi-pond and the 50/100-app
+  landmark tiers are deferred alongside it. No literal chunk rotation/mirroring — fixed
+  crossroads position was simpler and safer than transform math for the same
+  anti-repetition goal. No neighbor-chunk "peek" at the screen edges — locked/unlocked
+  is communicated by the gate+mist at the boundary tile, not a rendered preview of what's
+  beyond. All reasonable follow-ups, not forgotten, just cut for this session.
+  Also fixed a real latent bug while wiring up precise gate taps: `resize()` forced a
+  minimum canvas scale that could exceed the actual container width, and since only
+  `max-width:100%` (not height) constrained it, the canvas was silently squished
+  horizontally-only on narrower phones — throwing off tile art proportions and, more
+  importantly, tap-to-tile coordinate math. Fixed by measuring the real available width
+  instead of guessing, and dropping the artificial scale-2 floor to scale-1 (the D-pad
+  remains the precise fallback on phones too narrow for scale-2).

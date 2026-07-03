@@ -1,6 +1,11 @@
 import type { TileName } from "./tiles";
+import { mulberry32 } from "./rng";
 
 export const CHUNK_SIZE = 12;
+// The crossroads position is fixed for every chunk (see World architecture doc)
+// so adjacent chunks' paths always line up, regardless of template or seed.
+export const PATH_COL = 5;
+export const PATH_ROW = 6;
 
 export type DecorKind =
   | "tree_green"
@@ -174,6 +179,81 @@ export function createGardenChunk(id: string): Chunk {
       bed: BED_SLOTS,
       decor: [],
       sanctuary: [{ col: 8, row: 3 }],
+    },
+  };
+}
+
+const TREE_KINDS: DecorKind[] = ["tree_green", "tree_autumn", "tree_gold", "pine_dark", "pine_light", "bush"];
+const ACCENT_KINDS: DecorKind[] = ["mushroom", "vine"];
+
+// Border cells available for seeded trees, skipping the crossroads exit on each edge.
+const BORDER_CELLS: SlotCoord[] = [
+  ...[0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((col) => ({ col, row: 0 })),
+  ...[0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((col) => ({ col, row: CHUNK_SIZE - 1 })),
+  ...[1, 2, 3, 4, 5, 7, 8, 9, 10].map((row) => ({ col: 0, row })),
+  ...[1, 2, 3, 4, 5, 7, 8, 9, 10].map((row) => ({ col: CHUNK_SIZE - 1, row })),
+];
+
+function coordKey(c: SlotCoord): string {
+  return `${c.col},${c.row}`;
+}
+
+// A stamped garden chunk for anywhere other than home (0,0): same crossroads,
+// same lot/bed slot positions (so cross-chunk continuity and company placement
+// both just work), but seeded grass variety, border trees, and accents so
+// repeated stamps don't look identical. This is the "anti-repetition trick"
+// from the architecture doc.
+export function generateGardenChunk(id: string, seed: number): Chunk {
+  const rand = mulberry32(seed);
+  const occupied = new Set([...LOT_SLOTS, ...BED_SLOTS].map(coordKey));
+
+  const ground: TileName[][] = [];
+  for (let row = 0; row < CHUNK_SIZE; row++) {
+    const rowTiles: TileName[] = [];
+    for (let col = 0; col < CHUNK_SIZE; col++) {
+      if (col === PATH_COL || row === PATH_ROW) {
+        rowTiles.push("PATH_STONE");
+        continue;
+      }
+      const roll = rand();
+      if (roll < 0.06) rowTiles.push("GRASS_FLOWER");
+      else if (roll < 0.1) rowTiles.push("GRASS_SPARKLE");
+      else rowTiles.push("GRASS");
+    }
+    ground.push(rowTiles);
+  }
+
+  const decor: DecorPlacement[] = [];
+  for (const cell of BORDER_CELLS) {
+    if (occupied.has(coordKey(cell))) continue;
+    if (rand() < 0.5) {
+      const kind = TREE_KINDS[Math.floor(rand() * TREE_KINDS.length)];
+      decor.push({ col: cell.col, row: cell.row, kind });
+    }
+  }
+  for (let row = 1; row < CHUNK_SIZE - 1; row++) {
+    for (let col = 1; col < CHUNK_SIZE - 1; col++) {
+      if (col === PATH_COL || row === PATH_ROW) continue;
+      const cell = { col, row };
+      if (occupied.has(coordKey(cell))) continue;
+      if (rand() < 0.02) {
+        const kind = ACCENT_KINDS[Math.floor(rand() * ACCENT_KINDS.length)];
+        decor.push({ col, row, kind });
+      }
+    }
+  }
+
+  return {
+    id,
+    template: "garden",
+    ground,
+    baseDecor: decor,
+    decor,
+    slots: {
+      lot: LOT_SLOTS,
+      bed: BED_SLOTS,
+      decor: [],
+      sanctuary: [],
     },
   };
 }
