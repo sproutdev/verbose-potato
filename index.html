@@ -14,20 +14,52 @@
       }
       #app {
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
         height: 100%;
+        gap: 12px;
       }
       canvas {
         display: block;
         max-width: 100%;
-        max-height: 100%;
       }
+      #dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 56px);
+        grid-template-rows: repeat(2, 56px);
+        gap: 6px;
+        touch-action: manipulation;
+      }
+      #dpad button {
+        font: inherit;
+        font-size: 20px;
+        color: #f2efe6;
+        background: #2b2e3a;
+        border: 2px solid #7a9e7e;
+        border-radius: 10px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #dpad button:active {
+        background: #e8a84c;
+        border-color: #e8a84c;
+        color: #2b2e3a;
+      }
+      #dpad-up { grid-column: 2; grid-row: 1; }
+      #dpad-left { grid-column: 1; grid-row: 2; }
+      #dpad-down { grid-column: 2; grid-row: 2; }
+      #dpad-right { grid-column: 3; grid-row: 2; }
     </style>
   </head>
   <body>
     <div id="app">
       <canvas id="world"></canvas>
+      <div id="dpad" aria-label="Move the wanderer">
+        <button id="dpad-up" aria-label="Move up">&#9650;</button>
+        <button id="dpad-left" aria-label="Move left">&#9664;</button>
+        <button id="dpad-down" aria-label="Move down">&#9660;</button>
+        <button id="dpad-right" aria-label="Move right">&#9654;</button>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

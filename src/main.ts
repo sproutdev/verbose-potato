@@ -16,6 +16,7 @@ const chunk = createGardenChunk("garden-0");
 const wanderer = new Wanderer(6, 9);
 
 const TOP_MARGIN_TILES = 2; // room for trees whose tops extend above row 0
+const DPAD_RESERVED_HEIGHT = 150; // buttons + gaps below the canvas
 
 let scale = 3;
 let originX = 0;
@@ -24,7 +25,7 @@ let originY = 0;
 function resize(): void {
   const dpr = window.devicePixelRatio || 1;
   const maxCssWidth = window.innerWidth * 0.95;
-  const maxCssHeight = window.innerHeight * 0.9;
+  const maxCssHeight = window.innerHeight * 0.9 - DPAD_RESERVED_HEIGHT;
   const gridWidthTiles = CHUNK_SIZE;
   const gridHeightTiles = CHUNK_SIZE + TOP_MARGIN_TILES;
 
@@ -65,6 +66,19 @@ canvas.addEventListener("pointerdown", (e) => {
     wanderer.goTo(chunk, col, row);
   }
 });
+
+function moveStep(dCol: number, dRow: number): void {
+  const col = Math.round(wanderer.col) + dCol;
+  const row = Math.round(wanderer.row) + dRow;
+  if (isWalkable(chunk, col, row)) {
+    wanderer.goTo(chunk, col, row);
+  }
+}
+
+document.getElementById("dpad-up")!.addEventListener("click", () => moveStep(0, -1));
+document.getElementById("dpad-down")!.addEventListener("click", () => moveStep(0, 1));
+document.getElementById("dpad-left")!.addEventListener("click", () => moveStep(-1, 0));
+document.getElementById("dpad-right")!.addEventListener("click", () => moveStep(1, 0));
 
 let sheet: HTMLImageElement | null = null;
 let lastTime = performance.now();
