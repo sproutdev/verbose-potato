@@ -42,8 +42,10 @@ The owner expects a high-rejection job market. The single most important emotion
 
 ## Tech stack
 
-- **Vanilla TypeScript + HTML5 Canvas** (or Phaser 3 if canvas plumbing gets heavy —
-  decide in Phase 1 and record the decision here). No React; this is one scene.
+- **Vanilla TypeScript + HTML5 Canvas.** Decided Phase 1: plain Canvas 2D handled tile
+  drawing, A* wandering, and tap-to-move with no friction — Phaser's overhead (scene
+  graph, physics we don't need) isn't earning its keep for one static-camera scene.
+  Revisit only if cross-chunk camera panning gets genuinely painful. No React.
 - **Vite** for dev/build. Deploy target: **GitHub Pages** (private data never committed).
 - **Tone.js** for sound effects. One CC0 ambient audio loop for music.
 - **localStorage** for saves + manual/auto JSON export-import.
@@ -51,16 +53,15 @@ The owner expects a high-rejection job market. The single most important emotion
 
 ## Assets
 
-- **Pack: Kenney "Tiny Town" (CC0)** from kenney.nl — top-down 16×16 town tiles with
-  trees, buildings, paths, water, and characters. Verify contents on first session; if
-  it lacks what we need, the fallback is the **LPC tileset collection (OpenGameArt)** —
-  but pick ONE and write the final choice here. License note: Kenney is CC0
-  (no attribution needed); LPC assets are CC-BY-SA/GPL (attribution required — add a
-  credits line in the footer if used).
-- **Phase 1, first task — the tile legend.** Render the whole spritesheet in-browser as
-  a numbered grid, screenshot it, and build `src/tiles.ts`:
-  `export const T = { GRASS: [0,0], TREE: [4,2], LANTERN: [9,1], ... }`.
-  After this file exists, **no code ever references raw sprite indices.**
+- **Pack: Kenney "Tiny Town" (1.1, CC0)**, confirmed in Phase 1 — 132 tiles (16×16, 12×11
+  sheet), packed into `public/tiles/tinytown.png` from the individually-shipped tile PNGs.
+  Covers grass/dirt terrain, 5 tree/pine variants, bushes, mushrooms, stone/brick/wood
+  walls, doors, windows, a watchtower structure, fences, a well, bench, table, signpost,
+  stone floor/arches, tool & treasure decor, and one top-down character sprite (used as
+  the wanderer). No gap found yet that needs the LPC fallback.
+- **Phase 1 tile legend — done.** `src/tiles.ts` maps every sprite used so far to a name;
+  **no code outside that file references raw sprite indices.** Extend it (don't bypass
+  it) if a future phase needs a tile that isn't mapped yet.
 - Japanese elements (torii, pagoda roofs, onsen): recolor/compose pack tiles, or accept
   "cozy village with zen atmosphere" — the palette, light, mist, and sound carry Japan.
 
@@ -190,3 +191,14 @@ this data (seeded by ids) — the save never stores tile positions.
   empty canvas rendering an ugly green rectangle, versioned save/load (`v: 1` +
   `migrate()` chain) wired to localStorage with a manual export/import stub. Tech
   stack decision (vanilla Canvas vs Phaser) deferred to Phase 1 as planned.
+- **Phase 1** (2026-07-03): Kenney "Tiny Town" pack confirmed and packed into a single
+  sheet; `src/tiles.ts` legend built from a numbered-grid screenshot review. Added
+  `src/chunk.ts` (12×12 chunk type, hand-authored `garden` template parsed from ASCII
+  ground/decor maps, tagged `lot`/`bed`/`decor`/`sanctuary` slots per the architecture
+  doc even though nothing fills them yet), `src/render.ts` (sheet loading, tile/ground/
+  decor drawing with painter's-algorithm row sorting), and `src/wanderer.ts` (A*
+  pathfinding on the 12×12 grid, idle-pause-random-walk loop, tap-to-move that
+  interrupts idling). Confirmed vanilla Canvas is enough — no Phaser needed. Verified
+  on a 430px mobile viewport: garden renders, wanderer walks on its own and responds to
+  taps. Known rough edges for next pass: tree canopy shapes read a little busy at small
+  scale, and the path could be more visually distinct from the gravel-patch tile.
