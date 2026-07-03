@@ -16,7 +16,7 @@ const chunk = createGardenChunk("garden-0");
 const wanderer = new Wanderer(6, 9);
 
 const TOP_MARGIN_TILES = 2; // room for trees whose tops extend above row 0
-const DPAD_RESERVED_HEIGHT = 150; // buttons + gaps below the canvas
+const dpad = document.getElementById("dpad") as HTMLDivElement;
 
 let scale = 3;
 let originX = 0;
@@ -24,8 +24,10 @@ let originY = 0;
 
 function resize(): void {
   const dpr = window.devicePixelRatio || 1;
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const dpadSpace = dpad.getBoundingClientRect().height + 44; // + #app gap/padding
   const maxCssWidth = window.innerWidth * 0.95;
-  const maxCssHeight = window.innerHeight * 0.9 - DPAD_RESERVED_HEIGHT;
+  const maxCssHeight = viewportHeight - dpadSpace;
   const gridWidthTiles = CHUNK_SIZE;
   const gridHeightTiles = CHUNK_SIZE + TOP_MARGIN_TILES;
 
