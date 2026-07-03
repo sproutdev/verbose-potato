@@ -1,0 +1,192 @@
+# KOKORO CITY — a job-search journey world
+
+A living pixel-art town that grows from real-life actions. Job applications build the
+world; rest, good food, and travel build its sanctuaries. A small wanderer explores it.
+This is a **journal with a game skin** — the data model is the heart, the renderer is
+the skin. It must feel like a zen sanctuary, never like a tracker or a scoreboard.
+
+The owner expects a high-rejection job market. The single most important emotional rule:
+**the world's beauty comes from volume of effort, not from offers.**
+
+---
+
+## The Constitution (non-negotiable rules — read every session)
+
+1. **Nothing ever decays, dims, resets, or is lost.** Absence has zero penalty.
+   Rejections never remove anything — they transform it into something green and beautiful.
+2. **Quick-add is sacred.** Logging an action must take ≤ 3 seconds on a phone:
+   one text field, one tap. All detail fields are optional and come later.
+3. **No rejection language in the UI.** Green spaces are "parks," "gardens," "groves" —
+   never "rejected." The status exists in data, not in the world's vocabulary.
+4. **Mobile first.** The phone is the logging device. Every feature is tested on a
+   narrow viewport with touch before it is considered done. Tap-to-move, big targets.
+5. **Simple wanderer, forever.** Pick a random reachable tile → A* walk → pause →
+   repeat. No needs, no moods, no dialogue system. Do not "improve" him.
+6. **One asset pack only.** No mixing packs. Missing objects are solved by recoloring
+   pack tiles or tiny hand-made additions in the same resolution/palette — never by
+   importing from a second pack.
+7. **Claude never draws organic art.** No hand-written SVG illustrations. Visuals come
+   from the tile pack + code-driven atmosphere (gradients, tints, particles).
+8. **Chunk-based world.** The map is data (a list of stamped chunks), never a
+   hardcoded grid. New districts/zones bolt on as data.
+9. **Versioned saves.** Every save is `{ v: N, data: {...} }` with a `migrate()`
+   chain. Never load without migrating. Weekly auto-export backup JSON.
+10. **No personal data in the repo.** Company names, notes, and saves live only in
+    localStorage / exported files. Nothing personal is ever committed.
+11. **Sound is code, music is a file.** Tone.js for one-shot effects only.
+    Background ambience = one CC0 loop file. Never compose melodies in code.
+12. **Cut sparkle, keep meaning.** If scope must shrink, reward effects go first;
+    the walkable history (benches, memories, reflection corner) stays.
+
+---
+
+## Tech stack
+
+- **Vanilla TypeScript + HTML5 Canvas** (or Phaser 3 if canvas plumbing gets heavy —
+  decide in Phase 1 and record the decision here). No React; this is one scene.
+- **Vite** for dev/build. Deploy target: **GitHub Pages** (private data never committed).
+- **Tone.js** for sound effects. One CC0 ambient audio loop for music.
+- **localStorage** for saves + manual/auto JSON export-import.
+- Zero backend. Zero accounts. Everything local.
+
+## Assets
+
+- **Pack: Kenney "Tiny Town" (CC0)** from kenney.nl — top-down 16×16 town tiles with
+  trees, buildings, paths, water, and characters. Verify contents on first session; if
+  it lacks what we need, the fallback is the **LPC tileset collection (OpenGameArt)** —
+  but pick ONE and write the final choice here. License note: Kenney is CC0
+  (no attribution needed); LPC assets are CC-BY-SA/GPL (attribution required — add a
+  credits line in the footer if used).
+- **Phase 1, first task — the tile legend.** Render the whole spritesheet in-browser as
+  a numbered grid, screenshot it, and build `src/tiles.ts`:
+  `export const T = { GRASS: [0,0], TREE: [4,2], LANTERN: [9,1], ... }`.
+  After this file exists, **no code ever references raw sprite indices.**
+- Japanese elements (torii, pagoda roofs, onsen): recolor/compose pack tiles, or accept
+  "cozy village with zen atmosphere" — the palette, light, mist, and sound carry Japan.
+
+## Visual direction
+
+Dusk-lit ink-wash village: quiet, spare, warm lights against cool air.
+
+Palette (atmosphere tints and UI — the tile pack keeps its own colors underneath):
+- `sumi` #2B2E3A — ink night, UI text on light
+- `mist` #C9D4D2 — fog overlays, dividers
+- `matcha` #7A9E7E — parks, growth accents
+- `sakura` #E8B4C8 — petals, rare celebration accents
+- `lantern` #E8A84C — warm window/lantern glow, primary action color
+- `washi` #F2EFE6 — panel backgrounds
+
+UI typography: one quiet humanist sans for everything (e.g. system stack or a single
+webfont); pixel font ONLY for tiny in-world labels. UI is minimal: the world is the
+interface. Signature element: the **day/night sky gradient + lantern glow** — spend
+polish there, keep panels plain. Respect `prefers-reduced-motion`.
+
+## Data model (v1)
+
+```ts
+Save = {
+  v: 1,
+  companies: Company[],   // id, name, size: 'corporate'|'startup',
+                          // status: 'applied'|'interview'|'offer'|'closed'|'ghosted',
+                          // via: 'cold'|'referral'|'network', excitement: 1-3,
+                          // remote: bool, role?, link?, notes?, dates: {applied, updated}
+  lifeEvents: LifeEvent[],// id, kind: 'meal'|'rest'|'trip', note?, date
+  reflections: Entry[],   // id, date, oneLine
+  meta: { streakLamps: number, lastOpened: date, settings: Settings }
+}
+```
+
+`migrate(save)` runs on every load. World layout is **derived deterministically** from
+this data (seeded by ids) — the save never stores tile positions.
+
+## World rules (data → world)
+
+- **Corporate applied** → building foundation on an empty lot. **Startup applied** → seedling in a garden bed.
+- **Interview** → half-built / budding. **Offer** → completed lit tower / full bloom (rises dramatically above the green).
+- **Closed (rejection)** → the lot becomes parkland: trees, flowers, ponds. The city gets greener.
+- **Ghosted** → glowing construction site at dusk — still alive, still yours.
+- **Referral/network** → a path/bridge connects the lot toward the town center.
+- **Excitement 3** → the lot sits on a hill / glows warmer.
+- **Remote** → small floating sky-island variant (stretch goal; plain lot until then).
+- **Meal** → tea house (steam). **Deliberate rest day** → onsen. **Trip** → hilltop viewpoint / dock at the map edge.
+- **Milestones** (10/25/50/100 applications, streaks) → unique landmarks: koi in the pond
+  every 10 apps, torii gates at 25/50/100, lanterns light along the path per active day
+  (they dim gently when a day is missed — never break, never reset).
+- **Fog of war:** new chunks unlock every N applications (start N=3). Locked chunks show
+  as soft mist with silhouettes; a bamboo gate marks the edge. Inaction leaves the world
+  foggy — it never shrinks it.
+- **Comeback:** if `lastOpened` > 7 days ago, the wanderer waves on load. That's all. No summary of missed days.
+
+## World architecture — prefab chunks
+
+- Chunk = 12×12 tile template (2D array of tile names + tagged slots).
+- **3–4 templates:** `garden`, `street`, `pond`, `hill`. Each has `lot` slots (companies),
+  `bed` slots (plants), `decor` slots, and `sanctuary` slots (tea house/onsen/viewpoint).
+- Variation per stamp: rotation/mirror (seeded), seeded decor fill (tree/rock/flowers/empty),
+  paths and streams that continue across chunk borders (the #1 anti-repetition trick).
+- Landmarks are unique, hand-placed anchors that break the pattern.
+- Companies are NEVER baked into templates — data fills slots at render time.
+
+## Atmosphere layer (all code, all cheap)
+
+- Day/night: sky gradient + world color tint synced to real clock (manual override in settings).
+- Weather: occasional gentle rain; seasonal tint (sakura particles in spring, warm leaves in
+  autumn, snow caps in winter).
+- Particles: drifting petals/leaves, capped at ~60; window/lantern glow at night.
+- Pause the render loop when `document.hidden`. Offer "calm mode" (no particles, static light).
+
+## Sound
+
+- Entry: a "step into the garden" button starts audio (browser autoplay rules) and doubles
+  as the load screen.
+- Tone.js one-shots: soft chime (log application), water drop (status change), bamboo
+  shishi-odoshi clack (rare, random), koi splash (milestone).
+- Ambient: one CC0 loop (find on freesound.org/OpenGameArt: "zen garden ambience").
+- Settings: master mute, music volume, effects volume — separately.
+
+## Screens
+
+1. **The world** (default): canvas, wanderer, tap-to-move, tap a building/plant → memory
+   card (role, date, one thing learned). Benches let the wanderer sit; nearby memory shows.
+2. **Quick-add** (floating button, always visible): name + [Corporate|Startup] + Add.
+   A "+" beside it for life events: [Meal|Rest|Trip].
+3. **List view** (tab): plain sortable table — company, role, status, via, date, link,
+   notes. This replaces the owner's spreadsheet entirely. CSV import (name, role, date,
+   status) for migrating existing data.
+4. **Reflection corner** (in-world rock garden): one line per day, raked into the sand.
+5. **Settings panel** (one small sheet): sound toggles, calm mode, reduced motion,
+   manual/clock time, export JSON, import JSON, N-per-chunk unlock rate.
+
+## Build phases (one phase per Claude Code session)
+
+- **Phase 0** — repo, Vite, deploy pipeline to GitHub Pages, empty canvas, save/load with
+  `v` + `migrate()`. Ship the ugly green rectangle.
+- **Phase 1** — spritesheet legend (`tiles.ts`), render one hand-designed `garden` chunk,
+  wanderer walking with tap-to-move. **Screenshot review before closing the session.**
+- **Phase 2** — quick-add + data→world mapping (lots fill, statuses transform),
+  list view tab. From this session on, the owner starts logging real applications.
+- **Phase 3** — chunk stamping + fog unlock + cross-chunk paths + first landmarks.
+- **Phase 4** — atmosphere: day/night, particles, calm mode; entry button + Tone.js
+  effects + ambient loop.
+- **Phase 5** — life events (tea house/onsen/viewpoint), benches & memory cards,
+  reflection corner, CSV import, comeback wave.
+- **Backlog (add ONE whenever the app feels like wallpaper — never all at once):**
+  fox visitor, fireworks at 50 apps, winter festival, sky-island remotes, seasonal koi
+  colors, train that crosses the town at milestone 100.
+
+## Claude Code working agreement
+
+- Read this file at the start of every session. One phase per session. `/clear` between phases.
+- Never describe a visual bug in words when a screenshot can be pasted — run the dev
+  server and iterate against screenshots.
+- Prefer boring solutions. If a feature tempts complexity (wanderer AI, pathfinding,
+  procedural music), re-read the Constitution.
+- After each phase: commit, deploy, and the owner tests on their real phone before
+  the session ends.
+
+## Session log
+
+- **Phase 0** (2026-07-03): Vite + vanilla TS scaffold, GitHub Pages deploy workflow,
+  empty canvas rendering an ugly green rectangle, versioned save/load (`v: 1` +
+  `migrate()` chain) wired to localStorage with a manual export/import stub. Tech
+  stack decision (vanilla Canvas vs Phaser) deferred to Phase 1 as planned.
